@@ -61,18 +61,10 @@ h3 { font-size: 20px; line-height: 1.3; letter-spacing: -.02em; }
 .explorer { padding: 22px 24px; border: 1px solid var(--line); border-radius: 6px; background: #151713; }
 .explorer-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; color: var(--muted); font-size: 15px; }
 #race-select { min-height: 42px; max-width: 100%; margin-right: 14px; padding: 0 12px; border: 1px solid #555b4b; border-radius: 4px; background: #10120f; color: var(--ink); }
-fieldset { display: flex; align-items: center; margin: 0; padding: 0; border: 0; }
-legend { float: left; margin-right: 12px; padding: 0; }
-fieldset label { position: relative; cursor: pointer; }
-fieldset input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-fieldset span { display: grid; min-width: 58px; min-height: 42px; place-items: center; border: 1px solid #555b4b; color: var(--ink); }
-fieldset label + label span { border-left: 0; }
-fieldset label:first-of-type span { border-radius: 4px 0 0 4px; }
-fieldset label:last-of-type span { border-radius: 0 4px 4px 0; }
-fieldset input:checked + span { background: var(--acid); color: #16180f; font-weight: 600; }
-fieldset input:focus-visible + span { outline: 2px solid var(--acid); outline-offset: 2px; }
-fieldset input:disabled { cursor: not-allowed; }
-fieldset input:disabled + span { color: #6c7068; background: #ffffff05; }
+.lap-label { white-space: nowrap; }
+.lap-label output { display: inline-block; min-width: 4.6em; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+#lap-slider { flex: 1 1 180px; min-width: 140px; height: 42px; margin: 0; accent-color: var(--acid); cursor: pointer; }
+#play { min-width: 76px; min-height: 42px; justify-content: center; background: none; cursor: pointer; }
 .explorer-summary { min-height: 3.2em; max-width: 62em; margin-top: 18px; color: #c9cbc3; }
 .explorer-summary strong { color: var(--ink); font-weight: 600; }
 
@@ -165,6 +157,7 @@ fieldset input:disabled + span { color: #6c7068; background: #ffffff05; }
   .project-body { padding: 16px 18px; }
   .explorer { margin-inline: -18px; padding: 18px; border-inline: 0; border-radius: 0; }
   #race-select { width: 100%; margin: 0; }
+  #lap-slider { flex-basis: 60%; }
   .race-table th:first-child { width: 42px; }
   .race-table th:nth-child(3), .race-table th:nth-child(4) { width: 62px; }
 }

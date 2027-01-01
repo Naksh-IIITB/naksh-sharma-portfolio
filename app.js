@@ -1,16 +1,20 @@
-const DEFAULT_RACE = "Spanish";
-const DEFAULT_DISTANCE = "25";
+const SEASON = "./data/2026";
+const DEFAULT_RACE = "italian";
 
 const explorer = document.querySelector("#explorer");
+const explorerError = document.querySelector("#explorer-error");
 const raceSelect = document.querySelector("#race-select");
-const distancePicker = document.querySelector("#distance-picker");
+const lapSlider = document.querySelector("#lap-slider");
+const lapOutput = document.querySelector("#lap-output");
+const playButton = document.querySelector("#play");
 const raceSummary = document.querySelector("#explorer-summary");
 const raceAxis = document.querySelector("#race-axis");
 const raceRows = document.querySelector("#race-rows");
 const huffmanInput = document.querySelector("#huffman-input");
 const huffmanOutput = document.querySelector("#huffman-output");
 
-let races = {};
+let race = null;
+let playing = null;
 
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -22,34 +26,36 @@ function places(value) {
   return `${value.toFixed(2)} places`;
 }
 
-function renderRace() {
-  const race = races[raceSelect.value];
-  const inputs = [...distancePicker.querySelectorAll("input")];
-  // Some decision points are missing: the model does not cover wet-weather tyres.
-  inputs.forEach((input) => { input.disabled = !race.at[input.value]; });
-  let chosen = inputs.find((input) => input.checked && !input.disabled);
-  if (!chosen) {
-    chosen = inputs.find((input) => !input.disabled);
-    chosen.checked = true;
-  }
-  const view = race.at[chosen.value];
-  const count = view.cars.length;
+function renderLap() {
+  const lap = Number(lapSlider.value);
+  const cars = race.at[lap];
+  const count = cars.length;
   const centre = (place) => ((place - 0.5) / count) * 100;
+  lapOutput.textContent = `${lap} of ${race.laps}`;
+  lapSlider.setAttribute("aria-valuetext", `Lap ${lap} of ${race.laps}`);
 
-  const gap = view.hold - view.err;
-  const verdict = Math.abs(gap) < 0.005 ? "The two did equally well here."
-    : gap > 0 ? "RaceCraft did better here." : "The simple guess did better here.";
-  const missing = inputs.some((input) => input.disabled)
-    ? " Greyed-out points had cars on wet-weather tyres, which the model doesn’t cover, or missing tyre data." : "";
-  raceSummary.innerHTML = `After lap ${view.lap} of ${race.laps}, RaceCraft was off by <strong>${places(view.err)}</strong> on average. Assuming nobody moved was off by <strong>${places(view.hold)}</strong>. ${verdict}${missing}`;
+  let missed = 0;
+  let simpleMissed = 0;
+  let finished = 0;
+  cars.forEach(([, forecast, , , actual], index) => {
+    if (!actual) return;
+    finished += 1;
+    missed += Math.abs(forecast - actual);
+    simpleMissed += Math.abs(index + 1 - actual);
+  });
+  const error = missed / finished;
+  const simple = simpleMissed / finished;
+  const verdict = Math.abs(simple - error) < 0.005 ? "The two did equally well here."
+    : simple > error ? "RaceCraft did better here." : "The simple guess did better here.";
+  raceSummary.innerHTML = `RaceCraft was off by <strong>${places(error)}</strong> on average. Assuming nobody moved was off by <strong>${places(simple)}</strong>. ${verdict}`;
 
   const ticks = [1, 5, 10, 15, 20].filter((place) => place <= count);
   raceAxis.innerHTML = ticks.map((place) => `<span style="left:${centre(place)}%">${place}</span>`).join("");
   const grid = ticks.map((place) => `<i class="grid-line" style="left:${centre(place)}%"></i>`).join("");
-  raceRows.innerHTML = view.cars.map(([driver, forecast, low, high, actual], index) => {
+  raceRows.innerHTML = cars.map(([driver, forecast, low, high, actual], index) => {
     const now = index + 1;
     return `<tr>
-      <th scope="row">${escapeHtml(driver)}<span class="sr-only">, was ${now}</span></th>
+      <th scope="row">${escapeHtml(race.drivers[driver])}<span class="sr-only">, was ${now}</span></th>
       <td><div class="track" aria-hidden="true">${grid}
         <i class="mark-range" style="left:${((low - 1) / count) * 100}%;width:${((high - low + 1) / count) * 100}%"></i>
         <i class="mark-now" style="left:${centre(now)}%"></i>
@@ -62,20 +68,62 @@ function renderRace() {
   }).join("");
 }
 
+function stopPlaying() {
+  clearInterval(playing);
+  playing = null;
+  playButton.textContent = "Play";
+}
+
+function togglePlaying() {
+  if (playing) {
+    stopPlaying();
+    return;
+  }
+  if (lapSlider.value === lapSlider.max) lapSlider.value = lapSlider.min;
+  playButton.textContent = "Pause";
+  playing = setInterval(() => {
+    lapSlider.value = Number(lapSlider.value) + 1;
+    renderLap();
+    if (lapSlider.value === lapSlider.max) stopPlaying();
+  }, 350);
+}
+
+async function getJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+async function showRace() {
+  stopPlaying();
+  const wanted = raceSelect.value;
+  try {
+    const loaded = await getJson(`${SEASON}/${encodeURIComponent(wanted)}.json`);
+    if (raceSelect.value !== wanted) return; // another race was picked meanwhile
+    race = loaded;
+    const laps = Object.keys(race.at).map(Number);
+    lapSlider.min = Math.min(...laps);
+    lapSlider.max = Math.max(...laps);
+    lapSlider.value = Math.round(race.laps / 3);
+    renderLap();
+    explorer.hidden = false;
+    explorerError.hidden = true;
+  } catch {
+    explorerError.hidden = false;
+  }
+}
+
 async function loadRaces() {
   try {
-    const response = await fetch("./data/races-2025.json");
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    races = (await response.json()).races;
-    raceSelect.innerHTML = Object.keys(races)
-      .map((key) => `<option value="${escapeHtml(key)}">${escapeHtml(key)} Grand Prix</option>`).join("");
+    const list = await getJson(`${SEASON}/races.json`);
+    raceSelect.innerHTML = list
+      .map(([name, file]) => `<option value="${escapeHtml(file)}">${escapeHtml(name)} Grand Prix</option>`).join("");
     raceSelect.value = DEFAULT_RACE;
-    distancePicker.querySelector(`[value="${DEFAULT_DISTANCE}"]`).checked = true;
-    renderRace();
-    explorer.hidden = false;
   } catch {
-    document.querySelector("#explorer-error").hidden = false;
+    explorerError.hidden = false;
+    return;
   }
+  await showRace();
 }
 
 function buildHuffmanTable(bytes) {
@@ -147,8 +195,9 @@ function renderHuffman() {
   }
 }
 
-raceSelect.addEventListener("change", renderRace);
-distancePicker.addEventListener("change", renderRace);
+raceSelect.addEventListener("change", showRace);
+lapSlider.addEventListener("input", () => { stopPlaying(); renderLap(); });
+playButton.addEventListener("click", togglePlaying);
 huffmanInput.addEventListener("input", renderHuffman);
 
 renderHuffman();

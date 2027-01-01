@@ -55,24 +55,21 @@
         <div class="feature-intro">
           <h2 id="racecraft-title">RaceCraft forecasts how a Formula 1 race will finish</h2>
           <div>
-            <p>It looks at a race partway through and simulates every car to the flag, including pit stops, tyre wear, safety cars and retirements. I tuned it on 2023 and 2024, then tested it on 23 races from 2025.</p>
-            <p><strong>It was off by 1.65 places on average.</strong> Assuming every car finishes where it is now was off by 1.95.</p>
+            <p>It looks at a race partway through and gives every car’s chance of finishing in each place, using a race simulator and a machine learning model. I trained it on seven seasons, froze it, and then tested it once on the 2026 season.</p>
+            <p><strong>It was off by 1.45 places on average</strong> over 23 races it had never seen. Assuming every car finishes where it is now was off by 1.83.</p>
             <p class="project-links"><a href="https://github.com/Naksh-IIITB/racecraft" target="_blank" rel="noopener noreferrer">Code ↗</a> <a href="https://github.com/Naksh-IIITB/racecraft/blob/main/docs/backtest.md" target="_blank" rel="noopener noreferrer">How it was tested ↗</a></p>
           </div>
         </div>
 
         <div class="explorer" id="explorer" hidden>
           <div class="explorer-controls">
-            <label for="race-select">2025 race</label>
+            <label for="race-select">2026 race</label>
             <select id="race-select"></select>
-            <fieldset id="distance-picker">
-              <legend>Forecast made at</legend>
-              <label><input type="radio" name="distance" value="25"><span>25%</span></label>
-              <label><input type="radio" name="distance" value="50"><span>50%</span></label>
-              <label><input type="radio" name="distance" value="75"><span>75%</span></label>
-            </fieldset>
+            <label class="lap-label" for="lap-slider">Forecast after lap <output id="lap-output" for="lap-slider"></output></label>
+            <input id="lap-slider" type="range" step="1">
+            <button class="button button-secondary" id="play" type="button">Play</button>
           </div>
-          <p class="explorer-summary" id="explorer-summary" aria-live="polite"></p>
+          <p class="explorer-summary" id="explorer-summary"></p>
           <ul class="legend" aria-label="Key">
             <li><i class="mark-now"></i>Place at the time</li>
             <li><i class="mark-range"></i>Likely range</li>
@@ -84,7 +81,7 @@
             <thead><tr><th scope="col">Car</th><th scope="col"><span class="sr-only">Finishing place chart</span><span class="axis" id="race-axis" aria-hidden="true"></span></th><th scope="col">Forecast</th><th scope="col">Actual</th></tr></thead>
             <tbody id="race-rows"></tbody>
           </table>
-          <p class="fine-print">The likely range is where the car finished in the middle 80% of simulations. Actual places are the order on the road, before any penalties. Lap data from <a href="https://github.com/TracingInsights" target="_blank" rel="noopener noreferrer">TracingInsights</a>, built on FastF1. Not affiliated with Formula 1.</p>
+          <p class="fine-print">The likely range should hold the real result about 80% of the time; in the test it held 88%. Actual places are the order on the road, before any penalties. Lap data from <a href="https://github.com/TracingInsights" target="_blank" rel="noopener noreferrer">TracingInsights</a>, built on FastF1. Not affiliated with Formula 1.</p>
         </div>
         <p class="explorer-error" id="explorer-error" hidden>The race data didn’t load. Refresh the page to try again, or <a href="https://github.com/Naksh-IIITB/racecraft/blob/main/docs/backtest.md">read the results on GitHub</a>.</p>
       </section>
